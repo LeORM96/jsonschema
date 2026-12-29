@@ -254,8 +254,9 @@ def find_evaluated_item_indexes_by_schema(validator, instance, schema):
     """
     Get all indexes of items that get evaluated under the current schema.
 
-    Covers all keywords related to unevaluatedItems: items, prefixItems, if,
-    then, else, contains, unevaluatedItems, allOf, oneOf, anyOf
+    Covers all keywords related to unevaluatedItems in draft 2019-09:
+    items, additionalItems, if, then, else, unevaluatedItems, allOf, oneOf,
+    anyOf.
     """
     if validator.is_type(schema, "boolean"):
         return []
@@ -316,11 +317,11 @@ def find_evaluated_item_indexes_by_schema(validator, instance, schema):
                 schema["else"],
             )
 
-    for keyword in ["contains", "unevaluatedItems"]:
-        if keyword in schema:
-            for k, v in enumerate(instance):
-                if validator.evolve(schema=schema[keyword]).is_valid(v):
-                    evaluated_indexes.append(k)
+    # Unlike draft 2020-12, draft 2019-09 does not evaluate items via contains.
+    if "unevaluatedItems" in schema:
+        for k, v in enumerate(instance):
+            if validator.evolve(schema=schema["unevaluatedItems"]).is_valid(v):
+                evaluated_indexes.append(k)
 
     for keyword in ["allOf", "oneOf", "anyOf"]:
         if keyword in schema:

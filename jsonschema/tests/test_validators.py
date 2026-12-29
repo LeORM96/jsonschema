@@ -2077,11 +2077,38 @@ class TestDraft201909Validator(ValidatorTestMixin, TestCase):
     valid: tuple[dict, dict] = ({}, {})
     invalid = {"type": "integer"}, "foo"
 
+    def test_contains_does_not_evaluate_items(self):
+        schema = {
+            "type": "array",
+            "items": [{"type": "string"}, {"type": "string"}],
+            "contains": {"type": "string", "minLength": 3},
+            "unevaluatedItems": False,
+        }
+        validator = self.Validator(schema)
+        self.assertTrue(validator.is_valid(["aaa", "b"]))
+        self.assertFalse(validator.is_valid(["a", "b"]))
+        errors = list(validator.iter_errors(["a", "b", "ccc"]))
+        self.assertEqual(
+            [error.validator for error in errors],
+            ["unevaluatedItems"],
+        )
+
 
 class TestDraft202012Validator(ValidatorTestMixin, TestCase):
     Validator = validators.Draft202012Validator
     valid: tuple[dict, dict] = ({}, {})
     invalid = {"type": "integer"}, "foo"
+
+    def test_contains_evaluates_items(self):
+        schema = {
+            "type": "array",
+            "prefixItems": [{"type": "string"}, {"type": "string"}],
+            "contains": {"type": "string", "minLength": 3},
+            "unevaluatedItems": False,
+        }
+        validator = self.Validator(schema)
+        self.assertTrue(validator.is_valid(["a", "b", "ccc"]))
+        self.assertFalse(validator.is_valid(["a", "b", "ccc", "d"]))
 
 
 class TestLatestValidator(TestCase):
